@@ -13,7 +13,7 @@ importers:
     devDependencies:
       '@rspack/cli':
         specifier: ^2.0.0
-        version: 2.3.4(@rspack/core@2.3.4(@swc/helpers@0.5.23))
+        version: 2.3.6(@rspack/core@2.3.4(@swc/helpers@0.5.23))
       '@swc/core':
         specifier: ^1.15.11
         version: 1.16.22(@swc/helpers@0.5.23)
@@ -40,7 +40,7 @@ importers:
         version: 0.12.3(@swc/core@1.16.22(@swc/helpers@0.5.23))(rollup@4.62.2)
       vite:
         specifier: ^8.0.0-beta.15
-        version: 8.4.0(@types/node@26.1.2)(esbuild@0.28.2)(terser@5.49.0)
+        version: 8.4.1(@types/node@26.1.2)(esbuild@0.28.2)(terser@5.49.0)
 
   packages/10000:
     dependencies:
@@ -1821,8 +1821,8 @@ packages:
   '@rspack/binding@2.3.4':
     resolution: {integrity: sha512-wSOT16LVITL/IKeIiLXgN5Q5jZIDqnQ7Gmk+wzKOSZ6OHYNfEBXAKhSJuYtCBq8ovJuGl8cJjdqatAlHE5XKIA==}
 
-  '@rspack/cli@2.3.4':
-    resolution: {integrity: sha512-K6TTCSCR/u96jLll0pp3efSrrDz0gDuD5Or4AEMFEG3mm7jFghoNGRQ26cX9gbsKNBD/hoeqrJdbPq1p4fpkVA==}
+  '@rspack/cli@2.3.6':
+    resolution: {integrity: sha512-3HkWXbXN+URwtCQhuI9PytOPk6R/jqIk6VABVkCRbjJ/5MzRt+vDRuB4giSV89ydyVENfC07l3ioszYLVHQkLA==}
     hasBin: true
     peerDependencies:
       '@rspack/core': ^2.3.0-0
@@ -2620,8 +2620,8 @@ packages:
     resolution: {integrity: sha512-6Z7Ma2aVEWisaL6TvBCy7P8rm2LQoPv6dJ7ecIaIixHcwfbJ0x7mWdbcwlIM5IGQxPZSFYeqRCqlOOeKoJYMkw==}
     engines: {node: '>= 4'}
 
-  vite@8.4.0:
-    resolution: {integrity: sha512-X2nUJg+9cutlz3hzqyO6p+WTwk9H257DjwAEf9EQYUFrQbDItmetadi9gYmb+l7VDy4r3VXLUnmLTwuPmzejDw==}
+  vite@8.4.1:
+    resolution: {integrity: sha512-2bl8n3+GkKBKQQR8CZC+t+3NvjWCBNh9S0Dbfu7hr7+Jjeg71jcZk7uKF6mo8GZXjIws+Nl6jhvAfHUO320VuQ==}
     engines: {node: ^20.19.0 || >=22.12.0}
     hasBin: true
     peerDependencies:
@@ -4892,7 +4892,7 @@ snapshots:
       '@rspack/binding-win32-ia32-msvc': 2.3.4
       '@rspack/binding-win32-x64-msvc': 2.3.4
 
-  '@rspack/cli@2.3.4(@rspack/core@2.3.4(@swc/helpers@0.5.23))':
+  '@rspack/cli@2.3.6(@rspack/core@2.3.4(@swc/helpers@0.5.23))':
     dependencies:
       '@rspack/core': 2.3.4(@swc/helpers@0.5.23)
 
@@ -5655,7 +5655,7 @@ snapshots:
 
   utility-types@3.11.0: {}
 
-  vite@8.4.0(@types/node@26.1.2)(esbuild@0.28.2)(terser@5.49.0):
+  vite@8.4.1(@types/node@26.1.2)(esbuild@0.28.2)(terser@5.49.0):
     dependencies:
       lightningcss: 1.33.0
       picomatch: 4.0.7
