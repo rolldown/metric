@@ -336,61 +336,6 @@ details {
   color: var(--color-on-surface-variant);
 }
 
-/* KPI Grid */
-.kpi-grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: var(--gutter-md);
-  width: 100%;
-  min-width: 0;
-}
-
-@media (min-width: 520px) {
-  .kpi-grid {
-    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-  }
-}
-
-@media (min-width: 1024px) {
-  .kpi-grid {
-    width: auto;
-    grid-template-columns: repeat(3, minmax(170px, auto));
-  }
-}
-
-.kpi-card {
-  border-radius: var(--radius);
-  border: 1px solid var(--color-outline);
-  background-color: var(--color-surface-low);
-  padding: var(--gutter-md) var(--gutter-lg);
-  display: flex;
-  flex-direction: column;
-  gap: var(--gutter-xs);
-}
-
-.kpi-label {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  line-height: 14px;
-  letter-spacing: 0.3px;
-  text-transform: uppercase;
-  color: var(--color-on-surface-variant);
-}
-
-.kpi-value {
-  font-family: var(--font-mono);
-  font-size: 20px;
-  font-weight: 500;
-  line-height: 28px;
-  letter-spacing: -0.2px;
-  font-variant-numeric: tabular-nums;
-  color: var(--color-on-surface);
-}
-
-.kpi-value-primary {
-  color: var(--color-primary);
-}
-
 /* Section Jump Strip */
 .jump-strip {
   display: flex;

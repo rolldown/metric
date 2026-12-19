@@ -173,79 +173,6 @@ function updateActivePreset(days: number | null) {
 	});
 }
 
-function latestRecordValue(
-	entries: Entry[],
-	metric: string,
-	caseName: string,
-	seriesKey: string,
-): number | undefined {
-	let bestTs = -Infinity;
-	let bestVal: number | undefined;
-	for (const entry of entries) {
-		if (entry.metric !== metric || entry.case !== caseName) continue;
-		const val = entry.records[seriesKey];
-		if (val === undefined || val === null) continue;
-		const num = Number(val);
-		if (Number.isNaN(num)) continue;
-		if (entry.timestamp >= bestTs) {
-			bestTs = entry.timestamp;
-			bestVal = num;
-		}
-	}
-	return bestVal;
-}
-
-function renderKpis(entries: Entry[]) {
-	const grid = document.getElementById("kpi-grid")!;
-	grid.innerHTML = "";
-
-	const candidates: { label: string; value: string | undefined; primary?: boolean }[] = [];
-
-	const memVal = latestRecordValue(entries, "peak memory", "threejs10x (default)", "rolldown");
-	if (memVal !== undefined) {
-		candidates.push({
-			label: "PEAK MEMORY (THREEJS10X)",
-			value: `${(memVal / 1e6).toFixed(1)} MB`,
-			primary: true,
-		});
-	}
-
-	const lodashVal = latestRecordValue(entries, "production build size", "lodash-es-basic", "rolldown");
-	if (lodashVal !== undefined) {
-		candidates.push({
-			label: "LODASH-ES BUILD SIZE",
-			value: formatDisplayValue(lodashVal, "byte", false),
-		});
-	}
-
-	const binVal = latestRecordValue(entries, "release binary size", "rolldown self", "rolldown");
-	if (binVal !== undefined) {
-		candidates.push({
-			label: "RELEASE BINARY",
-			value: formatDisplayValue(binVal, "byte", false),
-		});
-	}
-
-	if (candidates.length === 0) {
-		grid.hidden = true;
-		return;
-	}
-
-	for (const item of candidates) {
-		const card = document.createElement("div");
-		card.className = "kpi-card";
-		const label = document.createElement("span");
-		label.className = "kpi-label";
-		label.textContent = item.label;
-		const value = document.createElement("span");
-		value.className = item.primary ? "kpi-value kpi-value-primary" : "kpi-value";
-		value.textContent = item.value!;
-		card.append(label, value);
-		grid.appendChild(card);
-	}
-	grid.hidden = false;
-}
-
 function renderJumpStrip(metricNames: string[]) {
 	const strip = document.getElementById("section-jump-strip")!;
 	const links = document.getElementById("section-jump-links")!;
@@ -740,8 +667,6 @@ function renderDashboard(startStr: string, endStr: string) {
 		const biggerThanStart = startTs !== undefined ? entry.timestamp >= startTs : true;
 		return lessThanEnd && biggerThanStart;
 	});
-
-	renderKpis(filtered);
 
 	if (filtered.length === 0) {
 		emptyState.hidden = false;
