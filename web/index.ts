@@ -11,7 +11,6 @@ const SERIES_COLORS: Record<string, string> = {
 	esbuild: "#32f3e9",
 	rspack: "#22ff73",
 	parcel: "#f9b44e",
-	webpack: "#f66f81",
 	"rolldown-swc": "#74D1FF",
 	"rolldown-strictExecutionOrder": "#c8abfa",
 	"rolldown-onDemandWrapping": "#ff8c59",
@@ -54,6 +53,9 @@ const DEFAULT_METRIC_ICON =
 const RESET_ICON =
 	'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path><path d="M3 3v5h5"></path></svg>';
 
+const SERIES_ICON =
+	'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"></path></svg>';
+
 const CHEVRON_ICON =
 	'<svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>';
 
@@ -61,6 +63,32 @@ let cachedEntries: Entry[] = [];
 let toastTimer: number | undefined;
 let resizeObserver: ResizeObserver | undefined;
 const activePlotDivs: HTMLElement[] = [];
+
+function hideChartTooltip() {
+	const tooltip = document.getElementById("chart-tooltip");
+	if (tooltip) tooltip.hidden = true;
+}
+
+function positionChartTooltip(tooltip: HTMLElement, clientX: number, clientY: number) {
+	const pad = 12;
+	const rect = tooltip.getBoundingClientRect();
+	const w = rect.width || 270;
+	const h = rect.height || 120;
+	let left = clientX + 16;
+	let top = clientY - 24;
+	if (left + w + pad > window.innerWidth) {
+		left = clientX - w - 16;
+	}
+	left = Math.max(pad, Math.min(left, window.innerWidth - w - pad));
+	top = Math.max(pad, Math.min(top, window.innerHeight - h - pad));
+	tooltip.style.left = `${left}px`;
+	tooltip.style.top = `${top}px`;
+}
+
+function formatShortSha(sha: string): string {
+	if (!sha) return "n/a";
+	return /^[0-9a-f]{12,}$/i.test(sha) ? sha.slice(0, 7) : sha;
+}
 
 function getSeriesColor(name: string, index: number): string {
 	if (SERIES_COLORS[name]) return SERIES_COLORS[name];
@@ -298,6 +326,8 @@ function initMetricContainer(metricSet: Set<string>, parent: HTMLElement) {
 	return { metricContainerMap, metricNames };
 }
 
+const EXCLUDED_SERIES = new Set(["webpack"]);
+
 function normalizeEntryDict(
 	entries: Record<string, Entry[]>,
 ): [Record<string, Metric>, Set<string>] {
@@ -312,7 +342,11 @@ function normalizeEntryDict(
 		const recordKeySet = new Set<string>();
 
 		value.forEach((v) => {
-			Object.keys(v.records).forEach((rk) => recordKeySet.add(rk));
+			Object.keys(v.records).forEach((rk) => {
+				if (!EXCLUDED_SERIES.has(rk)) {
+					recordKeySet.add(rk);
+				}
+			});
 		});
 		for (const rk of recordKeySet) {
 			data[rk] = [];
@@ -394,13 +428,24 @@ function renderChartCard(
 	subtitle.textContent = `UNIT: ${displayUnit.toUpperCase()} · STEP-LINE (HV) · CLICK POINT TO COPY COMMIT URL`;
 	titleGroup.append(title, subtitle);
 
+	const actions = document.createElement("div");
+	actions.className = "chart-actions";
+
+	const legendToggleBtn = document.createElement("button");
+	legendToggleBtn.type = "button";
+	legendToggleBtn.className = "chart-legend-toggle";
+	legendToggleBtn.setAttribute("aria-expanded", "false");
+	legendToggleBtn.title = "Show or hide series list";
+	legendToggleBtn.innerHTML = `${SERIES_ICON}<span>Series (${definition.data.length})</span>`;
+
 	const resetBtn = document.createElement("button");
 	resetBtn.type = "button";
 	resetBtn.className = "chart-reset-btn";
 	resetBtn.title = "Show all series and reset zoom";
 	resetBtn.innerHTML = `${RESET_ICON}<span>Reset</span>`;
 
-	header.append(titleGroup, resetBtn);
+	actions.append(legendToggleBtn, resetBtn);
+	header.append(titleGroup, actions);
 	card.appendChild(header);
 
 	// Body: Plot well + custom interactive legend
@@ -445,6 +490,12 @@ function renderChartCard(
 			linecolor: "#3b3440",
 			zerolinecolor: "#3b3440",
 			tickfont: { color: "#a49cb0", size: 11 },
+			showspikes: true,
+			spikemode: "across",
+			spikesnap: "data",
+			spikethickness: 1,
+			spikecolor: "#867e8e",
+			spikedash: "dot",
 			automargin: true,
 		},
 		yaxis: {
@@ -472,6 +523,7 @@ function renderChartCard(
 
 	Plotly.newPlot(plotDiv, definition.data, layout, config);
 	activePlotDivs.push(plotDiv);
+	Plotly.Plots.resize(plotDiv);
 
 	if (resizeObserver) {
 		resizeObserver.observe(plotWell);
@@ -488,6 +540,96 @@ function renderChartCard(
 		navigator.clipboard?.writeText(url).catch(() => {});
 		showNotification(`URL of commit <b>${url}</b> copied to clipboard`);
 	});
+
+	// Unified floating hover tooltip (matches design draft)
+	let lastPointer = { x: 0, y: 0 };
+	plotDiv.addEventListener("mousemove", (e) => {
+		lastPointer = { x: e.clientX, y: e.clientY };
+		const tooltip = document.getElementById("chart-tooltip");
+		if (tooltip && !tooltip.hidden) {
+			positionChartTooltip(tooltip, e.clientX, e.clientY);
+		}
+	});
+
+	(plotDiv as any).on("plotly_hover", (data: any) => {
+		const pts: any[] = (data.points || []).filter(
+			(p: any) => p.y !== undefined && p.y !== null,
+		);
+		if (pts.length === 0) {
+			hideChartTooltip();
+			return;
+		}
+
+		const tooltip = document.getElementById("chart-tooltip");
+		const headerEl = document.getElementById("tooltip-header");
+		const rowsEl = document.getElementById("tooltip-rows");
+		if (!tooltip || !headerEl || !rowsEl) return;
+
+		const ev: MouseEvent | undefined = data.event;
+		const clientX = ev?.clientX ?? lastPointer.x;
+		const clientY = ev?.clientY ?? lastPointer.y;
+
+		// Highlight the series closest vertically to the cursor
+		const plotRect = plotDiv.getBoundingClientRect();
+		let closestIdx = 0;
+		let minDist = Infinity;
+		pts.forEach((p, idx) => {
+			if (p.yaxis && typeof p.yaxis.l2p === "function" && typeof p.yaxis.d2l === "function") {
+				const py = plotRect.top + p.yaxis._offset + p.yaxis.l2p(p.yaxis.d2l(p.y));
+				const dist = Math.abs(py - clientY);
+				if (dist < minDist) {
+					minDist = dist;
+					closestIdx = idx;
+				}
+			}
+		});
+		const primary = pts[closestIdx] || pts[0];
+		const rawDate = primary.x instanceof Date
+			? primary.x.toISOString().slice(0, 10)
+			: String(primary.x ?? "").slice(0, 10);
+		const sha = primary.customdata || "";
+		headerEl.textContent = `${rawDate} · commit ${formatShortSha(sha)}`;
+
+		const sorted = pts
+			.map((p, idx) => ({ p, isActive: idx === closestIdx }))
+			.sort((a, b) => {
+				const diff = Number(b.p.y) - Number(a.p.y);
+				if (diff !== 0) return diff;
+				return String(a.p.data?.name || "").localeCompare(String(b.p.data?.name || ""));
+			});
+
+		rowsEl.innerHTML = "";
+		for (const { p, isActive } of sorted) {
+			const row = document.createElement("div");
+			row.className = isActive ? "tooltip-row is-active" : "tooltip-row";
+
+			const nameWrap = document.createElement("span");
+			nameWrap.className = "tooltip-name-wrap";
+
+			const swatch = document.createElement("span");
+			swatch.className = "tooltip-swatch";
+			swatch.style.backgroundColor = p.data?.line?.color || "#ff712a";
+
+			const nameEl = document.createElement("span");
+			nameEl.className = "tooltip-name";
+			nameEl.textContent = p.data?.name || "";
+
+			nameWrap.append(swatch, nameEl);
+
+			const valEl = document.createElement("span");
+			valEl.className = "tooltip-value";
+			valEl.textContent = formatDisplayValue(Number(p.y), displayUnit, isMemory);
+
+			row.append(nameWrap, valEl);
+			rowsEl.appendChild(row);
+		}
+
+		tooltip.hidden = false;
+		positionChartTooltip(tooltip, clientX, clientY);
+	});
+
+	(plotDiv as any).on("plotly_unhover", hideChartTooltip);
+	plotDiv.addEventListener("mouseleave", hideChartTooltip);
 
 	// Interactive legend synced with Plotly traces
 	const hiddenIndices = new Set<number>();
@@ -557,6 +699,18 @@ function renderChartCard(
 		legendList.appendChild(btn);
 	});
 
+	legendToggleBtn.addEventListener("click", () => {
+		const isOpen = body.classList.toggle("is-legend-open");
+		legendToggleBtn.setAttribute("aria-expanded", String(isOpen));
+		requestAnimationFrame(() => {
+			try {
+				Plotly.Plots.resize(plotDiv);
+			} catch {
+				// ignore
+			}
+		});
+	});
+
 	resetBtn.addEventListener("click", () => {
 		hiddenIndices.clear();
 		syncVisibility();
@@ -571,6 +725,7 @@ function renderChartCard(
 
 function renderDashboard(startStr: string, endStr: string) {
 	cleanupPlots();
+	hideChartTooltip();
 	setTimeFrameInputs(startStr, endStr);
 
 	const container = document.getElementById("metrics-container")!;

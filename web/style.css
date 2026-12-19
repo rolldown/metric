@@ -168,6 +168,7 @@ details {
 .jump-link:focus-visible,
 .legend-item:focus-visible,
 .chart-reset-btn:focus-visible,
+.chart-legend-toggle:focus-visible,
 .toast-close:focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
@@ -730,7 +731,14 @@ details[open] > summary .chevron {
   color: var(--color-on-surface-variant);
 }
 
-.chart-reset-btn {
+.chart-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--gutter-sm);
+}
+
+.chart-reset-btn,
+.chart-legend-toggle {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -743,32 +751,44 @@ details[open] > summary .chevron {
   font-size: 12px;
   line-height: 18px;
   cursor: pointer;
-  transition: color 120ms ease-out, border-color 120ms ease-out;
+  transition: color 120ms ease-out, border-color 120ms ease-out, background-color 120ms ease-out;
 }
 
-.chart-reset-btn:hover {
+.chart-reset-btn:hover,
+.chart-legend-toggle:hover {
   color: var(--color-on-surface);
   border-color: var(--color-on-surface-variant);
 }
 
-.chart-reset-btn svg {
+.chart-legend-toggle[aria-expanded="true"] {
+  background-color: var(--color-on-surface);
+  border-color: var(--color-on-surface);
+  color: var(--color-surface);
+}
+
+.chart-reset-btn svg,
+.chart-legend-toggle svg {
   width: 14px;
   height: 14px;
 }
 
-/* Plot Well + Responsive Legend */
+/* Plot Well + Responsive Collapsible Legend */
 .chart-body {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--gutter-lg);
   align-items: stretch;
   min-width: 0;
 }
 
 @media (min-width: 960px) {
-  .chart-body {
+  .chart-body.is-legend-open {
     grid-template-columns: minmax(0, 1fr) 360px;
   }
+}
+
+.chart-body:not(.is-legend-open) .chart-legend {
+  display: none;
 }
 
 .plot-well {
@@ -794,6 +814,11 @@ details[open] > summary .chevron {
 /* Plotly dark-mode refinements */
 .plot-well .js-plotly-plot .plotly .cursor-crosshair {
   cursor: pointer;
+}
+
+.plot-well .hoverlayer .hovertext,
+.plot-well .hoverlayer .axistext {
+  display: none !important;
 }
 
 .plot-well .modebar {
@@ -1082,6 +1107,94 @@ details[open] > summary .chevron {
   font-size: 12px;
   line-height: 16px;
   color: var(--color-on-surface-variant);
+}
+
+/* Floating Unified Chart Tooltip */
+.chart-tooltip {
+  position: fixed;
+  z-index: 60;
+  pointer-events: none;
+  border-radius: var(--radius);
+  border: 1px solid var(--color-outline);
+  background-color: var(--color-surface-high);
+  padding: var(--gutter-md);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+  min-width: 260px;
+  max-width: min(360px, calc(100vw - 24px));
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tooltip-header {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--color-on-surface-variant);
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--color-outline-variant);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tooltip-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.tooltip-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gutter-lg);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.tooltip-name-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gutter-sm);
+  min-width: 0;
+}
+
+.tooltip-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-xs);
+  flex-shrink: 0;
+}
+
+.tooltip-name {
+  color: var(--color-on-surface-variant);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tooltip-row.is-active .tooltip-name {
+  color: var(--color-on-surface);
+  font-weight: 500;
+}
+
+.tooltip-value {
+  color: var(--color-on-surface);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.tooltip-hint {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 15px;
+  color: var(--color-on-surface-variant);
+  padding-top: 6px;
+  border-top: 1px solid var(--color-outline-variant);
 }
 
 /* Mobile refinements */
