@@ -37,6 +37,48 @@
   color-scheme: dark;
 }
 
+/* Light Theme (matching rolldown.rs docs palette) */
+:root[data-theme="light"] {
+  --color-primary: #d44803;
+  --color-on-primary: #ffffff;
+  --color-fire: #d44803;
+  --color-surface: #ffffff;
+  --color-surface-lowest: #ffffff;
+  --color-surface-low: #f4f3ec;
+  --color-surface-container: #edece4;
+  --color-surface-high: #ffffff;
+  --color-on-surface: #16171d;
+  --color-on-surface-variant: #625b6a;
+  --color-outline: #e5e4e7;
+  --color-outline-variant: #d9d7dd;
+  --color-success: #18794e;
+  --color-warning: #915930;
+  --color-error: #b8272c;
+
+  color-scheme: light;
+}
+
+/* Theme-specific logos & toggle icons */
+.brand-mark-light,
+.theme-icon-moon {
+  display: none;
+}
+
+:root[data-theme="light"] .brand-mark-dark,
+:root[data-theme="light"] .theme-icon-sun {
+  display: none;
+}
+
+:root[data-theme="light"] .brand-mark-light,
+:root[data-theme="light"] .theme-icon-moon {
+  display: block;
+}
+
+.theme-toggle {
+  padding-left: var(--gutter-sm);
+  padding-right: var(--gutter-sm);
+}
+
 *,
 *::before,
 *::after {
@@ -285,6 +327,10 @@ details {
   gap: var(--gutter-lg);
 }
 
+:root[data-theme="light"] .hero-section {
+  background-color: rgba(244, 243, 236, 0.55);
+}
+
 .hero-top {
   display: flex;
   flex-wrap: wrap;
@@ -514,6 +560,10 @@ details[open] > summary .chevron {
   cursor: pointer;
 }
 
+:root[data-theme="light"] .date-input::-webkit-calendar-picker-indicator {
+  filter: none;
+}
+
 .preset-group {
   display: flex;
   flex-wrap: wrap;
@@ -564,6 +614,10 @@ details[open] > summary .chevron {
   padding: var(--gutter-md) var(--gutter-xl);
   font-family: var(--font-mono);
   font-size: 12px;
+}
+
+:root[data-theme="light"] .warning-banner {
+  background-color: rgba(145, 89, 48, 0.08);
 }
 
 /* Main Dashboard Area */
@@ -789,6 +843,10 @@ details[open] > summary .chevron {
   margin-left: 4px !important;
 }
 
+:root[data-theme="light"] .plot-well .modebar-group {
+  background: rgba(255, 255, 255, 0.92) !important;
+}
+
 .plot-well .modebar-btn path {
   fill: var(--color-on-surface-variant) !important;
 }
@@ -978,6 +1036,11 @@ details[open] > summary .chevron {
   color: var(--color-on-surface);
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
   max-width: 38rem;
+}
+
+:root[data-theme="light"] .toast,
+:root[data-theme="light"] .chart-tooltip {
+  box-shadow: 0 12px 32px rgba(22, 23, 29, 0.14), 0 2px 6px rgba(22, 23, 29, 0.08);
 }
 
 .toast-icon {

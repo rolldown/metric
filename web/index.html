@@ -1,11 +1,22 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en" class="dark" data-theme="dark">
 
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Rolldown Dashboard</title>
   <meta name="theme-color" content="#ff712a">
+  <script>
+    (() => {
+      const saved = localStorage.getItem("metric-theme");
+      const theme = saved === "light" || saved === "dark" ? saved : "dark";
+      const root = document.documentElement;
+      root.dataset.theme = theme;
+      root.classList.toggle("dark", theme === "dark");
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute("content", theme === "light" ? "#d44803" : "#ff712a");
+    })();
+  </script>
   <link rel="icon" type="image/svg+xml" href="./assets/rolldown-mark.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -38,7 +49,8 @@
     <header class="site-header">
       <div class="brand-group">
         <a href=".." class="brand-link">
-          <img src="./assets/rolldown-mark.svg" alt="Rolldown" class="brand-mark">
+          <img src="./assets/rolldown-mark.svg" alt="Rolldown" class="brand-mark brand-mark-dark">
+          <img src="./assets/rolldown-mark-dark.svg" alt="Rolldown" class="brand-mark brand-mark-light">
           <span class="brand-title">Rolldown Dashboard</span>
         </a>
         <span class="brand-badge">TELEMETRY</span>
@@ -58,6 +70,15 @@
             <path d="M15 3h6v6M10 14 21 3"></path>
           </svg>
         </a>
+        <button id="theme-toggle" type="button" class="btn btn-ghost theme-toggle" aria-label="Switch theme" title="Switch theme">
+          <svg class="icon theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2m-7.07-17.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2m-17.07 7.07 1.41-1.41m11.32-11.32 1.41-1.41"></path>
+          </svg>
+          <svg class="icon theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+          </svg>
+        </button>
       </nav>
     </header>
 
@@ -157,7 +178,8 @@
     <!-- Footer -->
     <footer class="site-footer wrapper--ticks">
       <div class="footer-left">
-        <img src="./assets/rolldown-mark.svg" alt="Rolldown" class="footer-mark">
+        <img src="./assets/rolldown-mark.svg" alt="Rolldown" class="footer-mark brand-mark-dark">
+        <img src="./assets/rolldown-mark-dark.svg" alt="Rolldown" class="footer-mark brand-mark-light">
         <span class="footer-text">Rolldown Metric Dashboard · Data from rolldown/metric &amp; benchmark-results-storage</span>
       </div>
       <span class="footer-text">Click any chart point to copy commit URL · Click legend to toggle · Double-click to solo</span>

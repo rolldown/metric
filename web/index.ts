@@ -5,32 +5,88 @@ import "./style.css";
 
 declare const Plotly: any;
 
-const SERIES_COLORS: Record<string, string> = {
-	rolldown: "#ff712a",
-	vite: "#b39aff",
-	esbuild: "#32f3e9",
-	rspack: "#22ff73",
-	parcel: "#f9b44e",
-	"rolldown-swc": "#74D1FF",
-	"rolldown-strictExecutionOrder": "#c8abfa",
-	"rolldown-onDemandWrapping": "#ff8c59",
-	"rome-ts": "#32f3e9",
-	threejs10x: "#ff712a",
-	"threejs10x-minify": "#22ff73",
+type Theme = "dark" | "light";
+
+const SERIES_COLORS: Record<Theme, Record<string, string>> = {
+	dark: {
+		rolldown: "#ff712a",
+		vite: "#b39aff",
+		esbuild: "#32f3e9",
+		rspack: "#22ff73",
+		parcel: "#f9b44e",
+		"rolldown-swc": "#74D1FF",
+		"rolldown-strictExecutionOrder": "#c8abfa",
+		"rolldown-onDemandWrapping": "#ff8c59",
+		"rome-ts": "#32f3e9",
+		threejs10x: "#ff712a",
+		"threejs10x-minify": "#22ff73",
+	},
+	light: {
+		rolldown: "#d44803",
+		vite: "#6c3bff",
+		esbuild: "#0891b2",
+		rspack: "#18794e",
+		parcel: "#b45309",
+		"rolldown-swc": "#0369a1",
+		"rolldown-strictExecutionOrder": "#6f42c1",
+		"rolldown-onDemandWrapping": "#c2410c",
+		"rome-ts": "#0891b2",
+		threejs10x: "#d44803",
+		"threejs10x-minify": "#18794e",
+	},
 };
 
-const FALLBACK_COLORS = [
-	"#ff712a",
-	"#b39aff",
-	"#32f3e9",
-	"#22ff73",
-	"#f9b44e",
-	"#f66f81",
-	"#74D1FF",
-	"#c8abfa",
-	"#ff8c59",
-	"#909098",
-];
+const FALLBACK_COLORS: Record<Theme, string[]> = {
+	dark: [
+		"#ff712a",
+		"#b39aff",
+		"#32f3e9",
+		"#22ff73",
+		"#f9b44e",
+		"#f66f81",
+		"#74D1FF",
+		"#c8abfa",
+		"#ff8c59",
+		"#909098",
+	],
+	light: [
+		"#d44803",
+		"#6c3bff",
+		"#0891b2",
+		"#18794e",
+		"#b45309",
+		"#b8272c",
+		"#0369a1",
+		"#6f42c1",
+		"#c2410c",
+		"#625b6a",
+	],
+};
+
+function getTheme(): Theme {
+	return document.documentElement.dataset.theme === "light" ? "light" : "dark";
+}
+
+function getPlotThemeColors(theme: Theme) {
+	if (theme === "light") {
+		return {
+			tick: "#625b6a",
+			grid: "#ecebe4",
+			line: "#d9d7dd",
+			spike: "#867e8e",
+			hoverBg: "#ffffff",
+			hoverText: "#16171d",
+		};
+	}
+	return {
+		tick: "#a49cb0",
+		grid: "#24212e",
+		line: "#3b3440",
+		spike: "#867e8e",
+		hoverBg: "#24212e",
+		hoverText: "#ffffff",
+	};
+}
 
 const METRIC_ICONS: Record<string, string> = {
 	"peak memory":
@@ -59,10 +115,16 @@ const SERIES_ICON =
 const CHEVRON_ICON =
 	'<svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>';
 
+interface PlotHandle {
+	div: HTMLElement;
+	traceNames: string[];
+	swatches: HTMLElement[];
+}
+
 let cachedEntries: Entry[] = [];
 let toastTimer: number | undefined;
 let resizeObserver: ResizeObserver | undefined;
-const activePlotDivs: HTMLElement[] = [];
+const activePlots: PlotHandle[] = [];
 
 function hideChartTooltip() {
 	const tooltip = document.getElementById("chart-tooltip");
@@ -90,12 +152,14 @@ function formatShortSha(sha: string): string {
 	return /^[0-9a-f]{12,}$/i.test(sha) ? sha.slice(0, 7) : sha;
 }
 
-function getSeriesColor(name: string, index: number): string {
-	if (SERIES_COLORS[name]) return SERIES_COLORS[name];
-	if (name.startsWith("threejs10x-minify")) return "#22ff73";
-	if (name.startsWith("threejs10x")) return "#ff712a";
-	if (name.startsWith("rome-ts")) return "#32f3e9";
-	return FALLBACK_COLORS[index % FALLBACK_COLORS.length];
+function getSeriesColor(name: string, index: number, theme: Theme = getTheme()): string {
+	const map = SERIES_COLORS[theme];
+	if (map[name]) return map[name];
+	if (name.startsWith("threejs10x-minify")) return map["threejs10x-minify"];
+	if (name.startsWith("threejs10x")) return map["threejs10x"];
+	if (name.startsWith("rome-ts")) return map["rome-ts"];
+	const fallbacks = FALLBACK_COLORS[theme];
+	return fallbacks[index % fallbacks.length];
 }
 
 function formatDisplayValue(val: number, unit: string, isMemory: boolean): string {
@@ -200,13 +264,61 @@ function cleanupPlots() {
 	if (resizeObserver) {
 		resizeObserver.disconnect();
 	}
-	while (activePlotDivs.length > 0) {
-		const el = activePlotDivs.pop()!;
+	while (activePlots.length > 0) {
+		const handle = activePlots.pop()!;
 		try {
-			Plotly.purge(el);
+			Plotly.purge(handle.div);
 		} catch {
 			// ignore already detached plot elements
 		}
+	}
+}
+
+function applyTheme(theme: Theme) {
+	const root = document.documentElement;
+	root.dataset.theme = theme;
+	root.classList.toggle("dark", theme === "dark");
+	localStorage.setItem("metric-theme", theme);
+	const meta = document.querySelector('meta[name="theme-color"]');
+	if (meta) {
+		meta.setAttribute("content", theme === "light" ? "#d44803" : "#ff712a");
+	}
+	const toggle = document.getElementById("theme-toggle");
+	if (toggle) {
+		const next = theme === "light" ? "dark" : "light";
+		toggle.setAttribute("aria-label", `Switch to ${next} mode`);
+		toggle.setAttribute("title", `Switch to ${next} mode`);
+	}
+
+	const tc = getPlotThemeColors(theme);
+	for (const handle of activePlots) {
+		const colors = handle.traceNames.map((name, idx) => getSeriesColor(name, idx, theme));
+		try {
+			Plotly.relayout(handle.div, {
+				"font.color": tc.tick,
+				"xaxis.gridcolor": tc.grid,
+				"xaxis.linecolor": tc.line,
+				"xaxis.zerolinecolor": tc.line,
+				"xaxis.tickfont.color": tc.tick,
+				"xaxis.spikecolor": tc.spike,
+				"yaxis.gridcolor": tc.grid,
+				"yaxis.linecolor": tc.line,
+				"yaxis.zerolinecolor": tc.line,
+				"yaxis.tickfont.color": tc.tick,
+				"yaxis.title.font.color": tc.tick,
+			});
+			Plotly.restyle(handle.div, {
+				"line.color": colors,
+				"hoverlabel.bgcolor": tc.hoverBg,
+				"hoverlabel.bordercolor": colors,
+				"hoverlabel.font.color": tc.hoverText,
+			});
+		} catch {
+			// ignore detached plots
+		}
+		handle.swatches.forEach((swatch, idx) => {
+			swatch.style.backgroundColor = colors[idx];
+		});
 	}
 }
 
@@ -317,9 +429,11 @@ function renderChartCard(
 ): HTMLElement {
 	definition.data.sort((a, b) => a.name.localeCompare(b.name));
 
-	// Assign colors matching the design draft palette
+	// Assign colors matching the current theme palette
+	const theme = getTheme();
+	const tc = getPlotThemeColors(theme);
 	definition.data.forEach((trace: any, idx: number) => {
-		const color = getSeriesColor(trace.name, idx);
+		const color = getSeriesColor(trace.name, idx, theme);
 		const isPrimary = trace.name.startsWith("rolldown") || trace.name.startsWith("threejs10x");
 		trace.line = {
 			...trace.line,
@@ -328,12 +442,12 @@ function renderChartCard(
 			width: isPrimary ? 2.25 : 1.75,
 		};
 		trace.hoverlabel = {
-			bgcolor: "#24212e",
+			bgcolor: tc.hoverBg,
 			bordercolor: color,
 			font: {
 				family: "JetBrains Mono, monospace",
 				size: 12,
-				color: "#ffffff",
+				color: tc.hoverText,
 			},
 		};
 	});
@@ -407,35 +521,35 @@ function renderChartCard(
 		font: {
 			family: "JetBrains Mono, monospace",
 			size: 11,
-			color: "#a49cb0",
+			color: tc.tick,
 		},
 		hovermode: "x",
 		xaxis: {
 			type: "date",
 			tickformat: "%Y-%m-%d",
-			gridcolor: "#24212e",
-			linecolor: "#3b3440",
-			zerolinecolor: "#3b3440",
-			tickfont: { color: "#a49cb0", size: 11 },
+			gridcolor: tc.grid,
+			linecolor: tc.line,
+			zerolinecolor: tc.line,
+			tickfont: { color: tc.tick, size: 11 },
 			showspikes: true,
 			spikemode: "across",
 			spikesnap: "data",
 			spikethickness: 1,
-			spikecolor: "#867e8e",
+			spikecolor: tc.spike,
 			spikedash: "dot",
 			automargin: true,
 		},
 		yaxis: {
 			title: {
 				text: displayUnit,
-				font: { color: "#a49cb0", size: 11 },
+				font: { color: tc.tick, size: 11 },
 				standoff: 8,
 			},
 			rangemode: "tozero",
-			gridcolor: "#24212e",
-			linecolor: "#3b3440",
-			zerolinecolor: "#3b3440",
-			tickfont: { color: "#a49cb0", size: 11 },
+			gridcolor: tc.grid,
+			linecolor: tc.line,
+			zerolinecolor: tc.line,
+			tickfont: { color: tc.tick, size: 11 },
 			automargin: true,
 		},
 		margin: { l: 56, r: 16, t: 28, b: 36, pad: 4 },
@@ -448,8 +562,13 @@ function renderChartCard(
 		modeBarButtonsToRemove: ["lasso2d", "select2d"],
 	};
 
+	const swatches: HTMLElement[] = [];
 	Plotly.newPlot(plotDiv, definition.data, layout, config);
-	activePlotDivs.push(plotDiv);
+	activePlots.push({
+		div: plotDiv,
+		traceNames: definition.data.map((t) => t.name),
+		swatches,
+	});
 	Plotly.Plots.resize(plotDiv);
 
 	if (resizeObserver) {
@@ -592,6 +711,7 @@ function renderChartCard(
 		const swatch = document.createElement("span");
 		swatch.className = "legend-swatch";
 		swatch.style.backgroundColor = color;
+		swatches.push(swatch);
 		const nameEl = document.createElement("span");
 		nameEl.className = "legend-name";
 		nameEl.textContent = trace.name;
@@ -804,9 +924,9 @@ function initUI() {
 		resizeObserver = new ResizeObserver(() => {
 			if (resizeRaf !== undefined) cancelAnimationFrame(resizeRaf);
 			resizeRaf = requestAnimationFrame(() => {
-				for (const div of activePlotDivs) {
+				for (const handle of activePlots) {
 					try {
-						Plotly.Plots.resize(div);
+						Plotly.Plots.resize(handle.div);
 					} catch {
 						// ignore
 					}
@@ -814,6 +934,11 @@ function initUI() {
 			});
 		});
 	}
+
+	document.getElementById("theme-toggle")?.addEventListener("click", () => {
+		applyTheme(getTheme() === "dark" ? "light" : "dark");
+	});
+	applyTheme(getTheme());
 
 	document.getElementById("notification-close")?.addEventListener("click", () => {
 		document.getElementById("notification")!.hidden = true;
