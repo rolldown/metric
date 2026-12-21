@@ -1,37 +1,196 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark" data-theme="dark">
 
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Rolldown Dashboard</title>
+  <meta name="theme-color" content="#ff712a">
+  <script>
+    (() => {
+      const saved = localStorage.getItem("metric-theme");
+      const theme = saved === "light" || saved === "dark" ? saved : "dark";
+      const root = document.documentElement;
+      root.dataset.theme = theme;
+      root.classList.toggle("dark", theme === "dark");
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute("content", theme === "light" ? "#d44803" : "#ff712a");
+    })();
+  </script>
+  <link rel="icon" type="image/svg+xml" href="./assets/rolldown-mark.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
   <script src="https://cdn.plot.ly/plotly-1.58.4.min.js"></script>
   <link rel="stylesheet" href="./style.css">
   <script src="./index.ts" type="module"></script>
 </head>
 
 <body>
-  <div id="inner">
-    <h1>Rolldown Dashboard</h1>
+  <!-- Toast Notification (Top-Right, Auto-dismiss 3000ms) -->
+  <div id="notification" class="toast-container" hidden>
+    <div role="status" aria-live="polite" class="toast">
+      <svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <circle cx="12" cy="12" r="10"></circle>
+        <path d="m9 12 2 2 4-4"></path>
+      </svg>
+      <span id="notification-message" class="toast-message"></span>
+      <button id="notification-close" type="button" class="toast-close" aria-label="Dismiss notification">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M18 6 6 18M6 6l12 12"></path>
+        </svg>
+      </button>
+    </div>
+  </div>
 
-    <p>
-      <a href="..">Home</a>
-    </p>
+  <!-- Outer Architectural 90rem (1440px) Frame -->
+  <div class="wrapper">
+    <!-- Header -->
+    <header class="site-header">
+      <div class="brand-group">
+        <a href=".." class="brand-link">
+          <img src="./assets/rolldown-mark.svg" alt="Rolldown" class="brand-mark brand-mark-dark">
+          <img src="./assets/rolldown-mark-dark.svg" alt="Rolldown" class="brand-mark brand-mark-light">
+          <span class="brand-title">Rolldown Dashboard</span>
+        </a>
+        <span class="brand-badge">TELEMETRY</span>
+      </div>
 
-    <details>
-      <summary>Change time frame</summary>
+      <nav aria-label="Primary" class="header-nav">
+        <a href=".." class="btn btn-secondary">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"></path>
+          </svg>
+          <span>Home</span>
+        </a>
+        <a href="https://github.com/rolldown/rolldown" target="_blank" rel="noopener noreferrer" class="btn btn-ghost">
+          <span class="mono-text">rolldown/rolldown</span>
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+            <path d="M15 3h6v6M10 14 21 3"></path>
+          </svg>
+        </a>
+        <button id="theme-toggle" type="button" class="btn btn-ghost theme-toggle" aria-label="Switch theme" title="Switch theme">
+          <svg class="icon theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2m-7.07-17.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2m-17.07 7.07 1.41-1.41m11.32-11.32 1.41-1.41"></path>
+          </svg>
+          <svg class="icon theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+          </svg>
+        </button>
+      </nav>
+    </header>
 
-      <form method="get" action=".">
-        Start: <input name="start" type="date"><br>
-        End: <input name="end" type="date"><br>
-        <button>Submit</button><br>
-        <button onclick="setDays(1)">Last day</button>
-        <button onclick="setDays(7)">Last 7 days</button>
-        <button onclick="setDays(30)">Last 30 days</button>
-      </form>
-    </details>
+    <!-- Hero Summary & Dynamic Section Jump Strip -->
+    <section class="hero-section">
+      <div class="hero-top">
+        <div class="hero-copy">
+          <span class="eyebrow">CONTINUOUS BENCHMARK &amp; SIZE TRACKER</span>
+          <h1 class="hero-title">Bundler Performance &amp; Footprint</h1>
+          <p class="hero-subtitle">
+            Commit-by-commit step-line history across memory, bundle size, build speed, and release binary size.
+            Click any data point to copy its GitHub commit URL.
+          </p>
+        </div>
+      </div>
 
-    <div id="notification" class="notification hidden"></div>
+      <div id="section-jump-strip" class="jump-strip" hidden>
+        <span class="jump-label">Sections:</span>
+        <div id="section-jump-links" class="jump-links"></div>
+      </div>
+    </section>
+
+    <!-- Collapsible Time-Frame Filter Bar -->
+    <section class="filter-section wrapper--ticks">
+      <details open id="time-frame-details" class="filter-details">
+        <summary class="filter-summary">
+          <span class="summary-left">
+            <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="m9 18 6-6-6-6"></path>
+            </svg>
+            <span class="filter-title">Change time frame</span>
+            <span id="active-range-pill" class="range-pill">All history</span>
+          </span>
+          <span class="filter-hint">URL params: ?start=&amp;end=</span>
+        </summary>
+
+        <form id="time-frame-form" method="get" action="." class="filter-form">
+          <div class="filter-inputs">
+            <label class="field">
+              <span class="field-label">Start</span>
+              <input id="input-start" name="start" type="date" class="date-input">
+            </label>
+            <label class="field">
+              <span class="field-label">End</span>
+              <input id="input-end" name="end" type="date" class="date-input">
+            </label>
+            <button type="submit" class="btn btn-primary">Submit</button>
+            <button id="btn-reset-range" type="button" class="btn btn-secondary">Clear</button>
+          </div>
+
+          <div class="preset-group">
+            <span class="preset-label">Presets:</span>
+            <button type="button" class="preset-btn" data-preset-days="1">Last day</button>
+            <button type="button" class="preset-btn" data-preset-days="7">Last 7 days</button>
+            <button type="button" class="preset-btn" data-preset-days="30">Last 30 days</button>
+          </div>
+        </form>
+      </details>
+    </section>
+
+    <!-- Warning banner (shown if one of the remote sources fails to load) -->
+    <div id="warning-banner" class="warning-banner wrapper--ticks" hidden></div>
+
+    <!-- Main Dashboard Content -->
+    <main id="inner" class="dashboard-main">
+      <!-- Loading State -->
+      <div id="loading-state" class="state-wrapper">
+        <div class="state-card">
+          <div class="spinner" aria-hidden="true"></div>
+          <h2 class="state-title">Loading benchmark telemetry…</h2>
+          <p class="state-desc">Fetching commit history from <code>rolldown/metric</code> and <code>rolldown/benchmark-results-storage</code>.</p>
+        </div>
+      </div>
+
+      <!-- Error State -->
+      <div id="error-state" class="state-wrapper" hidden>
+        <div class="state-card">
+          <h2 class="state-title state-title-error">Failed to load benchmark data</h2>
+          <p id="error-message" class="state-desc">Could not fetch metric JSONL sources. Check your network connection and retry.</p>
+          <button id="error-retry-btn" type="button" class="btn btn-primary">Retry</button>
+        </div>
+      </div>
+
+      <!-- Empty Range State -->
+      <div id="empty-state" class="state-wrapper" hidden>
+        <div class="state-card">
+          <h2 class="state-title">No benchmark entries in selected date range</h2>
+          <p class="state-desc">No commits matched your start/end bounds. Reset the time frame to view all recorded telemetry.</p>
+          <button id="empty-reset-btn" type="button" class="btn btn-primary">Reset time frame</button>
+        </div>
+      </div>
+
+      <!-- Dynamic Metric Sections Container -->
+      <div id="metrics-container" class="metrics-container"></div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="site-footer wrapper--ticks">
+      <div class="footer-left">
+        <img src="./assets/rolldown-mark.svg" alt="Rolldown" class="footer-mark brand-mark-dark">
+        <img src="./assets/rolldown-mark-dark.svg" alt="Rolldown" class="footer-mark brand-mark-light">
+        <span class="footer-text">Rolldown Metric Dashboard · Data from rolldown/metric &amp; benchmark-results-storage</span>
+      </div>
+      <span class="footer-text">Click any chart point to copy commit URL · Click legend to toggle · Double-click to solo</span>
+    </footer>
+  </div>
+
+  <!-- Floating Unified Chart Tooltip -->
+  <div id="chart-tooltip" class="chart-tooltip" hidden>
+    <div id="tooltip-header" class="tooltip-header"></div>
+    <div id="tooltip-rows" class="tooltip-rows"></div>
+    <div class="tooltip-hint">Click point to copy commit URL</div>
   </div>
 </body>
 
