@@ -14948,3 +14948,5 @@
 {"case":"rolldown self","metric":"release binary size","timestamp":1797942990820,"commit":"7d5ad7c688004915e7f450364ba712070ac5470d","unit":"byte","records":{"rolldown":"26623776"},"repoUrl":"https://github.com/rolldown/rolldown"}
 {"case":"rolldown self","metric":"release compile time","timestamp":1797950336539,"commit":"866b729d1ffd15000458a592476fa489795b6698","unit":"s","records":{"rolldown":"235.32"},"repoUrl":"https://github.com/rolldown/rolldown"}
 {"case":"rolldown self","metric":"release binary size","timestamp":1797950336539,"commit":"866b729d1ffd15000458a592476fa489795b6698","unit":"byte","records":{"rolldown":"26635808"},"repoUrl":"https://github.com/rolldown/rolldown"}
+{"case":"rolldown self","metric":"release compile time","timestamp":1797950600763,"commit":"833ee3c94832b64db5459ad99c8a7b6fcc9c0fcc","unit":"s","records":{"rolldown":"250.91"},"repoUrl":"https://github.com/rolldown/rolldown"}
+{"case":"rolldown self","metric":"release binary size","timestamp":1797950600763,"commit":"833ee3c94832b64db5459ad99c8a7b6fcc9c0fcc","unit":"byte","records":{"rolldown":"26635936"},"repoUrl":"https://github.com/rolldown/rolldown"}
